@@ -1,0 +1,35 @@
+name: fabric
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Load kernel modules for VXLAN and bridging
+        run: sudo modprobe vxlan && sudo modprobe bridge
+      - name: Build and start the fabric
+        run: docker compose up -d --build
+      - name: Show containers
+        run: docker compose ps
+      - name: Install test tools
+        run: pip install -r requirements-dev.txt
+      - name: Run the fabric tests
+        run: pytest -v -s tests
+      - name: Router state on failure
+        if: failure()
+        run: |
+          for r in spine1 spine2 leaf1 leaf2; do
+            echo "===== $r"; docker compose logs --tail 40 $r
+            docker exec evpn-$r-1 vtysh -c "show ip ospf neighbor" -c "show bgp l2vpn evpn summary" || true
+          done
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
