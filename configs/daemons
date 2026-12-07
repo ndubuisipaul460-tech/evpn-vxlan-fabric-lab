@@ -1,0 +1,10 @@
+# Which FRR daemons to start (shared by all four routers)
+bgpd=yes
+ospfd=yes
+zebra=yes
+staticd=yes
+vtysh_enable=yes
+zebra_options="  -A 127.0.0.1 -s 90000000"
+bgpd_options="   -A 127.0.0.1"
+ospfd_options="  -A 127.0.0.1"
+staticd_options="-A 127.0.0.1"
